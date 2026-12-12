@@ -47,9 +47,9 @@ Le tableau de bord est disponible sur <http://localhost:8501>. Le menu **Vue** p
 - **Historique** : choisir une ville et une période. Le graphique de température et le tableau des mesures (température, humidité et vent) sont lus dans PostgreSQL.
 - **Valeurs du moment** : voir la dernière mesure de chaque ville, son horodatage UTC et le classement par température. Ces valeurs et ce classement sont lus dans Redis. Actualiser la page pour voir les nouvelles mesures.
 
-![Vue historique du tableau de bord](docs/images/dashboard-history.jpg)
+![Vue historique du tableau de bord](docs/images/dashboard-history.png)
 
-![Valeurs du moment dans le tableau de bord](docs/images/dashboard-current.jpg)
+![Valeurs du moment dans le tableau de bord](docs/images/dashboard-current.png)
 
 ## Simulation et contrôle
 
