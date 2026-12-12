@@ -1,0 +1,1 @@
+"""Open-Meteo data pipeline."""
