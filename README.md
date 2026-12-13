@@ -2,11 +2,9 @@
 
 ## Démarrage de zéro
 
-Prérequis : Docker Desktop avec Compose. Depuis un clone neuf, lancer `docker compose up --build` (`docker-compose up --build` si seul l'exécutable autonome est installé). Ouvrir ensuite <http://localhost:8501>. Le premier démarrage charge automatiquement 35 jours de données horaires dans PostgreSQL, puis le producteur publie les mesures courantes dans Kafka. Les données brutes JSON Lines restent dans le volume `raw_data`. Pour une démonstration rapide sans réseau, lancer `docker compose -f compose.yaml -f compose.simulation.yaml up --build` (voir ci-dessous). `docker compose down` arrête les services sans effacer les volumes.
+Prérequis : Docker Desktop avec Compose. Depuis un clone neuf, lancer `docker compose up --build` (`docker-compose up --build` si seul l'exécutable autonome est installé). Ouvrir ensuite <http://localhost:8501>. Le premier démarrage charge automatiquement 35 jours de données horaires dans PostgreSQL, puis le producteur publie les mesures courantes dans Kafka. Les données brutes JSON Lines restent dans le volume `raw_data`. Pour démontrer le flux sans appeler Open-Meteo, lancer `docker compose -f compose.yaml -f compose.simulation.yaml up --build` (voir ci-dessous). `docker compose down` arrête les services sans effacer les volumes.
 
 Pour vérifier : `docker compose exec postgres psql -U weather -d weather -c "SELECT station_id, count(*) FROM measurements GROUP BY station_id;"` puis `docker compose logs -f producer consumer`. Un rechargement manuel est possible avec `docker compose run --rm batch`; les contraintes de clé empêchent les doublons. Les variables sont décrites dans `.env.example`; un vrai `.env` reste local. PostgreSQL utilise `trust` sur le réseau Docker privé de cette démonstration ; aucun port PostgreSQL n'est publié.
-
-Tests automatisés : `docker compose run --rm --no-deps producer pytest -q tests`. Ils vérifient la normalisation UTC, le rejet des valeurs invalides, les nouvelles tentatives HTTP et la reprise incrémentale du lot.
 
 ## Cadrage
 
@@ -54,6 +52,12 @@ Le tableau de bord est disponible sur <http://localhost:8501>. Le menu **Vue** p
 ## Simulation et contrôle
 
 `docker compose -f compose.yaml -f compose.simulation.yaml up --build` active `SIMULATION=1` pour le producteur et désactive la dépendance au réseau Open-Meteo pour le flux. Le fichier [`fixtures/simulation.jsonl`](fixtures/simulation.jsonl) est rejoué en boucle avec des horodatages UTC récents. Le lot historique, lui, utilise toujours l'API ; si le réseau est indisponible, le dashboard et le flux simulé démarrent quand même. Pour injecter un message invalide : `docker compose exec kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:19092 --topic weather.measurements` puis saisir `{"station_id":"paris","observed_at":"bad"}`. Lire les rejets : `docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:19092 --topic weather.rejected --from-beginning`.
+
+## Tests et vérifications
+
+Lancer les tests automatisés avec `docker compose run --rm --no-deps producer pytest -q tests` (ou `docker-compose run --rm --no-deps producer pytest -q tests`). Les 10 cas de test passent ; ils couvrent la normalisation UTC, les valeurs invalides, les nouvelles tentatives HTTP, la conservation de la réponse brute et la reprise incrémentale du lot. Ces tests ne nécessitent pas de services PostgreSQL, Kafka ou Redis actifs.
+
+Pour vérifier le pipeline complet, lancer Compose, ouvrir les deux vues du tableau de bord, relancer le lot avec `docker compose run --rm batch` et contrôler que le nombre de mesures ne double pas. En mode simulation, vérifier que les valeurs du moment évoluent sans appel à Open-Meteo. La commande d'injection ci-dessus permet de vérifier qu'un message invalide arrive dans `weather.rejected` sans arrêter le consommateur.
 
 ## Répartition du travail
 
